@@ -1,0 +1,88 @@
+# boingbench
+
+Tune a jump until it feels right, then take the code to Phaser, Godot or Unity.
+
+[繁體中文](README.zh-TW.md)
+
+![A pink rubber jumps along a dotted path, then smashes a crate](docs/bench.gif)
+
+You move sliders while the character jumps and smashes crates. A dotted line shows the next jump before you make it. When it feels right, you copy two files.
+
+| Group | What you set |
+| :-- | :-- |
+| Jump | height, time to the top, heavier fall, early release, coyote time, jump buffer, fall speed, run speed |
+| Squash | stretch at take-off, squash on landing, how fast it wobbles and settles |
+| Shake | distance, tilt, speed, length |
+| Hit-stop | freeze, speed while frozen, how fast it comes back |
+
+There are five presets to start from: snappy, floaty, heavy, rubbery and precise. All settings fit in a short code at the end of the address, so a link is enough to share them.
+
+## Run it
+
+You need Node 22 or later.
+
+```sh
+npm install
+npm run dev
+```
+
+`npm run build` writes `dist/index.html`, the whole bench in one file. Only the web fonts come from outside, and it works without them.
+
+## What you get
+
+Each engine gets two files. One holds the maths and your numbers. The other connects it to the engine, and its first lines say how.
+
+| Engine | Maths | Connection |
+| :-- | :-- | :-- |
+| Phaser 3 and 4, Arcade Physics | `boing.js` | `player.js` |
+| Godot 4 | `boing.gd` | `player.gd` |
+| Unity 2021.2 or later, 2D | `Boing.cs` | `BoingPlayer.cs` |
+
+The exported code is yours. You can use it anywhere, with no credit.
+
+## Does it feel the same in the engine?
+
+That is the point of this project, so here is what has been checked and what has not.
+
+| | Checked by the tests | Not checked |
+| :-- | :-- | :-- |
+| Phaser | Both files run inside the real Phaser 3.90 and 4.3, without a window, at 60 and 30 frames a second. Position, squash, shake and game speed match the bench at every step. | How it looks on a screen. |
+| Godot | Both files run inside the real Godot 4.8 with its own physics, without a window, at 50, 60 and 144 steps a second. The jump stays within 0.003 tiles of the bench. Squash, shake and game speed match too. | How it looks on a screen. Older versions of Godot 4. |
+| Unity | `Boing.cs` is compiled as C# 9, runs on .NET 8 and matches the bench. `BoingPlayer.cs` compiles and moves correctly against small stand-ins for Unity's classes. | Anything inside Unity itself. |
+
+The comparison plays the same button presses through every language: 20 groups of settings, including both ends of every slider, at 50, 60, 144 and uneven steps per second. It allows a difference of 0.002 tiles, or 0.2% for large numbers.
+
+Two choices make this possible:
+
+- **The step rate does not matter.** The usual way of adding gravity each step gives a different jump at 50 steps a second than at 60. This code works out each step exactly, so a jump of 3.2 tiles is 3.2 tiles everywhere.
+- **The bench has no maths of its own.** It runs the same `boing.js` that you export.
+
+If it feels different in your engine, please open an issue with your settings code.
+
+## Good to know
+
+- Godot can notice a landing one step early or late, and a walk off a ledge one step late, because it keeps bodies a hair away from the floor.
+- Running starts and stops at once. There is no slider for acceleration yet.
+- Only the character and the camera know about the hit-stop. Multiply the speed of anything else that should freeze by `timeScale`.
+- Collisions belong to your engine, so slopes, edges and moving platforms can behave differently.
+- Screen shake makes some people ill. Give players a way to turn it off, for example by setting the shake size and tilt to 0. The bench starts without it for people who ask their system for less motion.
+
+## Tests
+
+```sh
+npm test
+```
+
+The language checks need the .NET 8 SDK and Godot 4. Any that are missing are skipped, and the output says so. Set `GODOT=/path/to/godot` if `godot` is not on your path. The page tests run in jsdom, which has no layout, so they do not check how the page looks.
+
+## Similar tools
+
+- [GMTK Platformer Toolkit](https://gmtk.itch.io/platformer-toolkit) teaches how a jump works, with many more movement settings.
+- [hitfeel](https://github.com/villager-dusk/hitfeel) tunes hit-stop, shake and sparks for punches, and exports code too.
+- [Juicee](https://github.com/Kelpekk/Juicee) is a large set of effects for Godot 4.
+
+## Credits
+
+The code and all drawings are original. The page loads [Rubik](https://fonts.google.com/specimen/Rubik) and [Noto Sans TC](https://fonts.google.com/noto/specimen/Noto+Sans+TC) from Google Fonts, both under the SIL Open Font License.
+
+MIT licence for the bench. The files it exports come with no conditions.

@@ -1,0 +1,20 @@
+{
+  "name": "boingbench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Tune a jump, a squash, a shake and a hit-stop by feel, then take the code to Phaser, Godot or Unity.",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
+    "phaser": "^4.3.0",
+    "phaser3": "npm:phaser@^3.90.0"
+  }
+}

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boingbench</title>
+<meta name="claude:search" content="A game feel bench. A rubber character jumps over platforms and smashes crates while you move sliders for jump, squash and stretch, screen shake and hit-stop. Five presets, touch buttons and keyboard, a settings code to share, and code export for Phaser, Godot and Unity. Yellow and plum, in Chinese and English. Also called a jump tuner or game juice playground.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Rubik:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffc61a,#2b1038);--ink:light-dark(#2b1038,#fff3cf);--panel:light-dark(#fff8e3,#3d1a4d);--soft:light-dark(#5c3a63,#d9bfe0);
+--line:light-dark(#2b1038,#8a5b99);--hot:light-dark(#d81e4a,#ff5c83);--onhot:light-dark(#fff,#2b1038);--track:light-dark(#e8cf8c,#5d3570);
+--sky:light-dark(#ffc61a,#2b1038);--sun:light-dark(#ffe27a,#ff5c83);--far:light-dark(#ffb000,#43194f);--near:light-dark(#ff9416,#5a2460);
+--block:light-dark(#2b1038,#14061c);--blockTop:light-dark(#d81e4a,#ff5c83);--arc:light-dark(#2b1038,#fff3cf);--tapArc:light-dark(#d81e4a,#ffc61a);
+--shade:rgba(43,16,56,.28);--shine:rgba(255,255,255,.75);--crate:light-dark(#fff3cf,#ffd76a);--crateEdge:light-dark(#8a3b12,#a34a1c);--spark:#fff;
+--eye:#2b1038;--rubber:#ff86a8;--sleeve:#2f6fd6;--stripe:#fff;--mallet:light-dark(#d81e4a,#ffc61a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:900;line-height:1.05;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(28px,5vw,44px);white-space:nowrap}h2{font-size:clamp(24px,3.4vw,34px)}
+p{margin:0}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:2px solid var(--line);border-radius:12px;background:var(--panel);font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.top{display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap;max-width:1240px;margin:auto;padding:14px 16px 10px}
+.top p{flex:1 1 200px}.top button{background:none;flex:none}
+.bench{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr)}
+.play{position:sticky;top:0;z-index:2;background:var(--bg);padding-bottom:8px;align-self:start}
+#stage{display:block;width:100%;height:clamp(190px,34vh,300px);background:var(--sky)}
+.pads{display:grid;grid-template-columns:1fr 1fr 1.5fr 1.5fr;gap:8px;padding:8px 16px 0}
+.pad{min-height:52px;padding:4px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 4px 0 var(--line)}
+.pad.down,.pad:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+#pad-jump{background:var(--ink);color:var(--bg)}#pad-smash{background:var(--hot);color:var(--onhot)}
+.tune{padding:8px 16px 32px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start}
+.switches{display:flex;flex-wrap:wrap;gap:0 18px}
+.switches label{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:500}
+input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--hot)}
+#readout{font-weight:500;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row h2{flex:1 1 auto;font-size:18px;line-height:1.3}
+#presets,#tabs,#engines{display:flex;gap:8px;flex-wrap:wrap}
+#presets button,#tabs button{flex:1 1 auto;padding-inline:10px}
+.sliders{display:grid;gap:2px 24px;background:var(--panel);border-radius:16px;padding:12px 16px}
+.sliders label{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:0 12px;align-items:baseline;padding-top:6px}
+.sliders span{font-weight:500}output{font-weight:700;font-variant-numeric:tabular-nums}
+input[type=range]{grid-column:1/-1;appearance:none;-webkit-appearance:none;width:100%;height:40px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(to right,var(--hot) var(--at,50%),var(--track) var(--at,50%))}
+input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(to right,var(--hot) var(--at,50%),var(--track) var(--at,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:9px;border:0;background:var(--ink)}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:9px;border:0;background:var(--ink)}
+.take{background:var(--panel)}
+.take>div{max-width:1240px;margin:auto;padding:clamp(28px,4vw,52px) 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.take p{max-width:68ch}
+#checked{border-radius:12px;padding:12px 16px;background:var(--bg);font-weight:500}
+#tile-row{display:flex;align-items:center;gap:10px;font-weight:500}
+input[type=number],input[type=text]{min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--panel);font-size:16px}
+input[type=number]{width:92px}
+#files{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.file{border-radius:14px;overflow:hidden;background:#2b1038;color:#fff3cf}
+.file header{display:flex;justify-content:space-between;align-items:center;padding:8px 8px 8px 16px}
+.file button{background:#ffc61a;color:#2b1038;border-color:#ffc61a}
+pre{margin:0;padding:4px 16px 16px;max-height:340px;overflow:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:4}
+.share>div{max-width:1240px;margin:auto;padding:clamp(28px,4vw,52px) 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#code{overflow-wrap:anywhere;font:500 17px/1.5 ui-monospace,Menlo,Consolas,monospace;border:2px dashed var(--line);border-radius:12px;padding:12px 16px}
+#load{display:flex;gap:8px;flex-wrap:wrap}#load input{flex:1 1 220px}
+#said{min-height:1.5em;font-weight:700}
+.keys{display:none}
+@media(min-width:900px){
+.bench{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px;padding:0 16px 32px}
+.play{top:12px}#stage{height:min(60vh,520px);border-radius:20px}.pads{padding-inline:0}.tune{padding:0}
+.keys{display:block;padding-top:14px;color:var(--soft)}
+#files{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-height:480px) and (max-width:899px){.play{position:static}#stage{height:62vh}}
+</style>
+</head>
+<body>
+<header class="top"><h1 data-t="title">手感調校台</h1><p data-t="intro"></p><button id="lang" type="button" data-t="other"></button></header>
+<main>
+<div class="bench">
+  <div class="play">
+    <canvas id="stage" role="img"></canvas>
+    <div class="pads">
+      <button class="pad" id="pad-left" type="button" data-t="left"></button><button class="pad" id="pad-right" type="button" data-t="right"></button>
+      <button class="pad" id="pad-jump" type="button" data-t="jump"></button><button class="pad" id="pad-smash" type="button" data-t="smash"></button>
+    </div>
+    <p class="keys" data-t="keys"></p>
+  </div>
+  <div class="tune">
+    <div class="switches">
+      <label><input id="auto" type="checkbox"><span data-t="auto"></span></label>
+      <label><input id="slow" type="checkbox"><span data-t="slow"></span></label>
+      <label><input id="shake" type="checkbox"><span data-t="shakeOn"></span></label>
+    </div>
+    <div class="row"><h2 data-t="presets"></h2><button id="reset" type="button" data-t="reset"></button></div>
+    <div id="presets"></div>
+    <div id="tabs" role="tablist"></div>
+    <div id="panels"></div>
+    <p id="readout"></p>
+  </div>
+</div>
+<section class="take"><div>
+  <h2 data-t="exportTitle"></h2>
+  <p data-t="exportIntro"></p>
+  <div class="row"><div id="engines" role="tablist"></div><label id="tile-row"><span data-t="tile"></span><input id="tile" type="number" min="1" max="1024" value="32" inputmode="numeric"></label></div>
+  <p id="checked"></p>
+  <div id="files"></div>
+</div></section>
+<section class="share"><div>
+  <h2 data-t="share"></h2>
+  <p data-t="shareIntro"></p>
+  <div id="code"></div>
+  <div class="row"><button id="copy-link" type="button" data-t="copyLink"></button><button id="copy-code" type="button" data-t="copyCode"></button></div>
+  <form id="load"><input id="paste" type="text" autocomplete="off" spellcheck="false" aria-labelledby="paste-label"><button type="submit" data-t="load"></button></form>
+  <p id="paste-label" data-t="paste"></p>
+  <p id="said" role="status"></p>
+</div></section>
+</main>
+<!-- script -->
+</body>
+</html>
