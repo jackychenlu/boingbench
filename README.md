@@ -50,6 +50,8 @@ That is the point of this project, so here is what has been checked and what has
 | Godot | Both files run inside the real Godot 4.8 with its own physics, without a window, at 50, 60 and 144 steps a second. The jump stays within 0.003 tiles of the bench. Squash, shake and game speed match too. | How it looks on a screen. Older versions of Godot 4. |
 | Unity | `Boing.cs` is compiled as C# 9, runs on .NET 8 and matches the bench. `BoingPlayer.cs` compiles and moves correctly against small stand-ins for Unity's classes. | Anything inside Unity itself. |
 
+**No person has tried it by hand yet.** All of this compares numbers. Nobody has checked how the page looks, how the touch buttons work, or whether the five presets feel good to play.
+
 The comparison plays the same button presses through every language: 20 groups of settings, including both ends of every slider, at 50, 60, 144 and uneven steps per second. It allows a difference of 0.002 tiles, or 0.2% for large numbers.
 
 Two choices make this possible:
