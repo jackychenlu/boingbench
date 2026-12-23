@@ -48,7 +48,7 @@ That is the point of this project, so here is what has been checked and what has
 | :-- | :-- | :-- |
 | Phaser | Both files run inside the real Phaser 3.90 and 4.3, without a window, at 60 and 30 frames a second. Position, squash, shake and game speed match the bench at every step. | How it looks on a screen. |
 | Godot | Both files run inside the real Godot 4.8 with its own physics, without a window, at 50, 60 and 144 steps a second. The jump stays within 0.003 tiles of the bench. Squash, shake and game speed match too. | How it looks on a screen. Older versions of Godot 4. |
-| Unity | `Boing.cs` is compiled as C# 9, runs on .NET 8 and matches the bench. `BoingPlayer.cs` compiles and moves correctly against small stand-ins for Unity's classes. | Anything inside Unity itself. |
+| Unity | `Boing.cs` is compiled as C# 9, runs on .NET 10 and matches the bench. `BoingPlayer.cs` compiles and moves correctly against small stand-ins for Unity's classes. | Anything inside Unity itself. |
 
 **No person has tried it by hand yet.** All of this compares numbers. Nobody has checked how the page looks, how the touch buttons work, or whether the five presets feel good to play.
 
@@ -75,7 +75,7 @@ If it feels different in your engine, please open an issue with your settings co
 npm test
 ```
 
-The language checks need the .NET 8 SDK and Godot 4. Any that are missing are skipped, and the output says so. Set `GODOT=/path/to/godot` if `godot` is not on your path. The page tests run in jsdom, which has no layout, so they do not check how the page looks.
+The language checks need the .NET 10 SDK and Godot 4. Any that are missing are skipped, and the output says so. Set `GODOT=/path/to/godot` if `godot` is not on your path. The page tests run in jsdom, which has no layout, so they do not check how the page looks.
 
 ## Similar tools
 

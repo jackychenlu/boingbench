@@ -73,7 +73,7 @@ describe('exported code gives the same numbers as the bench', { concurrency: tru
     }
   })
 
-  test('C#, compiled as C# 9 on .NET 8', { skip: missing('dotnet') }, async () => {
+  test('C#, compiled as C# 9 on .NET 10', { skip: missing('dotnet') }, async () => {
     const dir = mkdtempSync(join(tmpdir(), 'boing-cs-'))
     for (const f of ['Probe.cs', 'Probe.csproj']) copyFileSync(join(here, 'csharp', f), join(dir, f))
     let table = 'using System; using System.Collections.Generic;\npublic static class Cases { public static readonly Dictionary<string, Func<IProbe>> All = new Dictionary<string, Func<IProbe>> {\n'
