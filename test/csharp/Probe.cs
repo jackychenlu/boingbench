@@ -7,7 +7,7 @@ using System.Text;
 
 public interface IProbe
 {
-    void Hit(); float Tick(float dt); float Move(float dt, bool floor, bool pressed, bool held); void BumpHead(); float[] Read();
+    void Hit(); float Tick(float dt); float Move(float dt, bool floor, bool pressed, bool held); void BumpHead(); float Run(float dt, float axis); float[] Read();
 }
 
 public static class Probe
@@ -23,7 +23,7 @@ public static class Probe
             {
                 IProbe boing = entry.Value();
                 text.Append("# ").Append(entry.Key).Append(" @ ").Append(Path.GetFileNameWithoutExtension(file)).Append('\n');
-                float y = 0f;
+                float x = 0f, y = 0f;
                 bool onFloor = true;
                 foreach (string line in tape)
                 {
@@ -31,12 +31,13 @@ public static class Probe
                     if (v[5] == 1f) boing.Hit();
                     float dt = boing.Tick(v[0]);
                     y += boing.Move(dt, onFloor, v[3] == 1f, v[4] == 1f);
+                    x += boing.Run(dt, v[6]);
                     onFloor = y <= v[1];
                     if (onFloor) y = v[1];
                     if (y >= v[2]) { y = v[2]; boing.BumpHead(); }
                     text.Append(y.ToString("F6", inv));
                     foreach (float n in boing.Read()) text.Append(' ').Append(n.ToString("F6", inv));
-                    text.Append('\n');
+                    text.Append(' ').Append(x.ToString("F6", inv)).Append('\n');
                 }
             }
         }

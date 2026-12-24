@@ -112,6 +112,56 @@ test('the shake stays inside its size and stops', () => {
   assert.deepEqual([boing.shakeX, boing.shakeY, boing.shakeAngle], [0, 0, 0])
 })
 
+/** Runs right for `on` seconds, then lets go. Returns how far it got and how long it took to stop. */
+function dash(settings, rate, on) {
+  const boing = boingWith(settings)
+  let [x, t] = [0, 0]
+  for (let i = 0; i < Math.round(on * rate); i++, t += 1 / rate) {
+    boing.move(1 / rate, true, false, false)
+    x += boing.run(1 / rate, 1)
+  }
+  const speed = boing.runVelocity
+  let stop = 0
+  while (boing.runVelocity > 0) {
+    x += boing.run(1 / rate, 0)
+    stop += 1 / rate
+  }
+  return { x, speed, stop }
+}
+
+test('running reaches full speed and stops in the time that was set, at any step rate', () => {
+  const s = { ...PRESETS.heavy, runSpeed: 6, runUp: 0.4, runStop: 0.2 }
+  for (const rate of [30, 50, 60, 144]) {
+    const { x, speed, stop } = dash(s, rate, 1)
+    near(speed, 6, 1e-9, 'speed')
+    near(x, 6 * (1 - 0.4 / 2 + 0.2 / 2), 1e-9, `distance at ${rate}`)
+    near(stop, 0.2, 1 / rate, `time to stop at ${rate}`)
+    if (rate % 5 === 0) near(dash(s, rate, 0.2).speed, 3, 1e-9, 'half the time gives half the speed')
+  }
+  near(dash({ ...s, runUp: 0, runStop: 0 }, 60, 1).x, 6, 1e-9, 'at once')
+})
+
+test('control in the air, walls and turning round', () => {
+  const air = (airControl) => {
+    const boing = boingWith({ ...PRESETS.heavy, runUp: 0.4, airControl })
+    boing.move(STEP, false, false, false)
+    boing.run(0.1, 1)
+    return boing.runVelocity
+  }
+  assert.equal(air(0), 0)
+  near(air(0.5), air(1) / 2, 1e-9, 'half the control')
+
+  const boing = boingWith({ ...PRESETS.heavy, runSpeed: 6, runUp: 0.3, runStop: 0.1 })
+  boing.move(STEP, true, false, false)
+  boing.run(1, 1)
+  boing.bumpWall(-1)
+  assert.equal(boing.runVelocity, 6, 'a wall behind changes nothing')
+  near(boing.run(0.1 + 0.3, -1), 0.3 - 0.9, 1e-9, 'slow down, then the other way, in one step')
+  near(boing.runVelocity, -6, 1e-9, 'speed')
+  boing.bumpWall(-1)
+  assert.equal(boing.runVelocity, 0)
+})
+
 test('squash keeps the area, depends on the fall and settles', () => {
   const drop = (from) => {
     const world = new World(PRESETS.rubbery, [[-9, -1, 18, 1]], { x: 0, y: from })
@@ -134,9 +184,12 @@ test('codes survive a round trip, and bad ones are refused', () => {
     assert.deepEqual(decode(encode(s)), s)
     assert.match(encode(s), /^[a-z0-9-]+$/)
   }
+  // Links from the first version still work, and that character still starts and stops at once.
+  const old = decode('b1-27-24-8-4-8-10-17-12-12-15-8-7-12-6-12-13-7-0-2')
+  assert.deepEqual(old, { ...PRESETS.snappy, runUp: 0, runStop: 0, airControl: 1 })
   const code = encode(PRESETS.snappy)
   assert.deepEqual(decode(`https://example.test/a?b=1#${code}`), PRESETS.snappy)
-  for (const bad of ['', '#', 'b1', 'b1-1-2', code + '-1', code.replace('b1', 'b2'), code.replace(/-\d+$/, '-999'), code + 'x', '<img>']) assert.equal(decode(bad), null, bad)
+  for (const bad of ['', '#', 'b1', 'b1-1-2', code + '-1', code.replace('b2', 'b1'), code.replace('b2', 'b3'), 'b2-27-24-8-4-8-10-17-12-12-15-8-7-12-6-12-13-7-0-2', code.replace(/-\d+$/, '-999'), code + 'x', '<img>']) assert.equal(decode(bad), null, bad)
 })
 
 test('the exporter writes every number, in the engine’s units', async () => {

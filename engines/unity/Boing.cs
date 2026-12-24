@@ -1,6 +1,7 @@
 // @header
 // The maths of the jump, the squash, the shake and the hit-stop. It knows nothing about Unity.
-// Once per physics step: dt = Tick(step), then rise = Move(dt, ...). When something is hit: Hit().
+// Once per physics step: dt = Tick(step), rise = Move(dt, ...), then along = Run(dt, axis).
+// When something is hit: Hit().
 using System;
 
 [Serializable]
@@ -14,7 +15,11 @@ public class Boing
     public float coyote = 0.08f; // seconds you can still jump after leaving a ledge
     public float buffer = 0.1f; // seconds a press is remembered before landing
     public float maxFall = 22f; // @unit per second
+    // Run
     public float runSpeed = 8f; // @unit per second
+    public float runUp = 0.08f; // seconds from standing to full speed
+    public float runStop = 0.06f; // seconds from full speed to standing
+    public float airControl = 0.8f; // how much of that counts in the air, 0 is none
     // Squash and stretch
     public float jumpStretch = 0.24f; // 0.24 means 24% taller at take-off
     public float landSquash = 0.3f; // 0.3 means 30% shorter on landing
@@ -30,12 +35,13 @@ public class Boing
     public float stopSpeed = 0f; // game speed meanwhile, 0 is a full freeze
     public float stopEase = 0.04f; // seconds to get back to full speed
 
-    // Read these after Tick() and Move()
+    // Read these after Tick(), Move() and Run()
     public float TimeScale { get; private set; } = 1f;
     public float ShakeX { get; private set; }
     public float ShakeY { get; private set; }
     public float ShakeAngle { get; private set; }
     public float Velocity { get; private set; } // up is positive
+    public float RunVelocity { get; private set; } // right is positive
     public float ScaleX { get; private set; } = 1f;
     public float ScaleY { get; private set; } = 1f;
     public bool Jumped { get; private set; }
@@ -62,6 +68,12 @@ public class Boing
     public void BumpHead()
     {
         Velocity = MathF.Min(Velocity, 0f);
+    }
+
+    /// <summary>Call it when the side touches a wall: 1 for a wall on the right, -1 for one on the left.</summary>
+    public void BumpWall(float side)
+    {
+        if (RunVelocity * side > 0f) RunVelocity = 0f;
     }
 
     /// <summary>Give it real seconds. Returns game seconds: fewer during a hit-stop, 0 in a full freeze.</summary>
@@ -155,6 +167,34 @@ public class Boing
             rise += Velocity * (dt - t);
         }
         return rise;
+    }
+
+    /// <summary>Call it after Move(). Axis is -1 for left to 1 for right. Returns how far to move right in this step.</summary>
+    public float Run(float dt, float axis)
+    {
+        float target = axis * runSpeed;
+        float control = wasGrounded ? 1f : airControl;
+        float along = 0f;
+        // Exact for any step length too. Turning round has two parts: slow down, then speed up.
+        for (int part = 0; part < 2 && dt > 0f && control > 0f && RunVelocity != target; part++)
+        {
+            bool back = RunVelocity * target <= 0f && RunVelocity != 0f;
+            bool slowing = back || MathF.Abs(RunVelocity) > MathF.Abs(target);
+            float goal = back ? 0f : target;
+            float change = goal - RunVelocity;
+            float time = (slowing ? runStop : runUp) / control * MathF.Abs(change) / runSpeed;
+            if (time > dt)
+            {
+                float end = RunVelocity + change * dt / time;
+                along += (RunVelocity + end) / 2f * dt;
+                RunVelocity = end;
+                return along;
+            }
+            along += (RunVelocity + goal) / 2f * time;
+            RunVelocity = goal;
+            dt -= time;
+        }
+        return along + RunVelocity * dt;
     }
 
     // The speed of a landing after a full jump on flat ground.

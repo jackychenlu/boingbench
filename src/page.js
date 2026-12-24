@@ -17,6 +17,9 @@ let lang = memory.get('lang') ?? (navigator.language?.startsWith('zh') ? 'zh' : 
 let settings = decode(location.hash) ?? decode(memory.get('settings') ?? '') ?? { ...PRESETS.snappy }
 let base = presetOf(settings) ?? 'snappy'
 let group = 'jump'
+// Two sets to compare. `settings` is always the one in use, the other waits here.
+let side = 'a'
+let other = decode(memory.get('other') ?? '')
 let engine = memory.get('engine') in ENGINES ? memory.get('engine') : 'phaser'
 let tile = 32
 
@@ -74,6 +77,7 @@ function step() {
   if (world.y < -5) {
     Object.assign(world, { x: safe.x, y: safe.y, onFloor: true })
     world.boing.velocity = 0
+    world.boing.runVelocity = 0
     before = { ...safe }
   }
 
@@ -104,10 +108,10 @@ function step() {
 }
 
 function updateArcs() {
-  const from = world.onFloor ? { x: world.x, y: world.y } : arcFrom?.from
+  const from = world.onFloor ? { x: world.x, y: world.y, speed: world.boing.runVelocity } : arcFrom?.from
   if (!from) return
   const facing = show.auto ? (from.x < 4 ? 1 : -1) : world.facing
-  const sign = `${from.x.toFixed(2)} ${from.y} ${facing} ${encode(settings)}`
+  const sign = `${from.x.toFixed(2)} ${from.y} ${from.speed.toFixed(2)} ${facing} ${encode(settings)}`
   if (arcFrom?.sign === sign) return
   arcFrom = { sign, from }
   arcs = [arc(settings, from, facing, 9), arc(settings, from, facing, 0.05)]
@@ -194,7 +198,26 @@ function showNumbers() {
   for (const id of Object.keys(PRESETS)) $('preset-' + id).setAttribute('aria-pressed', String(id === preset))
   $('reset').disabled = preset === base
   $('code').textContent = encode(settings)
+  showSides()
   showExport()
+}
+
+function showSides() {
+  const t = TEXT[lang]
+  for (const id of ['a', 'b']) $('side-' + id).setAttribute('aria-pressed', String(id === side))
+  const same = !other || encode(other) === encode(settings)
+  $('side-note').textContent = other ? t.sideKeys(side.toUpperCase()) : t.sideFirst
+  $('copy-over').hidden = same
+  $('copy-over').textContent = t.copyOver(side === 'a' ? 'B' : 'A')
+}
+
+function switchTo(next) {
+  if (next === side) return
+  const now = other ?? { ...settings }
+  other = settings
+  side = next
+  memory.set('other', encode(other))
+  change(now)
 }
 
 function showExport() {
@@ -277,13 +300,15 @@ function listen() {
     $(p.key).oninput = (e) => change({ ...settings, [p.key]: snap(p, Number(e.target.value)) }, false)
     $(p.key).onchange = () => change(settings)
   }
+  for (const id of ['a', 'b']) $('side-' + id).onclick = () => switchTo(id)
+  $('copy-over').onclick = () => { other = { ...settings }; memory.set('other', encode(other)); showSides() }
   $('reset').onclick = () => change({ ...PRESETS[base] })
   $('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; memory.set('lang', lang); showText() }
   for (const id of ['auto', 'slow', 'shake']) {
     $(id).checked = show[id]
     $(id).onchange = (e) => {
       show[id] = e.target.checked
-      if (id === 'auto' && show.auto) Object.assign(world, { x: START.x, y: 0, onFloor: true })
+      if (id === 'auto' && show.auto) { Object.assign(world, { x: START.x, y: 0, onFloor: true }); world.boing.runVelocity = 0 }
     }
   }
   $('tile').oninput = (e) => {
@@ -338,6 +363,7 @@ function listen() {
       return
     }
     if (busy(e) && !pad(e)) return
+    if (e.code === 'KeyC' && !e.repeat) switchTo(side === 'a' ? 'b' : 'a')
     if (e.code === 'KeyX' || e.code === 'KeyJ') { if (!e.repeat) { takeOver(); startSmash() } }
     if (!(e.code in names)) return
     e.preventDefault()

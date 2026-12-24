@@ -24,11 +24,14 @@ export function boingPlayer(scene, body, view, keys) {
 
   const step = (seconds) => {
     if (body.body.blocked.up) boing.bumpHead()
+    if (body.body.blocked.right) boing.bumpWall(1)
+    if (body.body.blocked.left) boing.bumpWall(-1)
     const dt = boing.tick(seconds)
     const rise = boing.move(dt, body.body.blocked.down, pressed, keys.SPACE.isDown)
     pressed = false
     const axis = Number(keys.RIGHT.isDown) - Number(keys.LEFT.isDown)
-    body.body.setVelocity((axis * boing.runSpeed * dt) / seconds, -rise / seconds)
+    const along = boing.run(dt, axis)
+    body.body.setVelocity(along / seconds, -rise / seconds)
     camera.setPosition(cameraX + boing.shakeX, cameraY - boing.shakeY)
     camera.setAngle(boing.shakeAngle)
   }

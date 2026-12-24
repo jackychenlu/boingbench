@@ -1,6 +1,7 @@
 // @header
 // The maths of the jump, the squash, the shake and the hit-stop. It knows nothing about Phaser.
-// Once per physics step: dt = tick(step), then rise = move(dt, ...). When something is hit: hit().
+// Once per physics step: dt = tick(step), rise = move(dt, ...), then along = run(dt, axis).
+// When something is hit: hit().
 
 const TAU = Math.PI * 2
 const LONG_AGO = 99
@@ -14,7 +15,11 @@ export class Boing {
   coyote = 0.08 // seconds you can still jump after leaving a ledge
   buffer = 0.1 // seconds a press is remembered before landing
   maxFall = 22 // @unit per second
+  // Run
   runSpeed = 8 // @unit per second
+  runUp = 0.08 // seconds from standing to full speed
+  runStop = 0.06 // seconds from full speed to standing
+  airControl = 0.8 // how much of that counts in the air, 0 is none
   // Squash and stretch
   jumpStretch = 0.24 // 0.24 means 24% taller at take-off
   landSquash = 0.3 // 0.3 means 30% shorter on landing
@@ -30,12 +35,13 @@ export class Boing {
   stopSpeed = 0 // game speed meanwhile, 0 is a full freeze
   stopEase = 0.04 // seconds to get back to full speed
 
-  // Read these after tick() and move()
+  // Read these after tick(), move() and run()
   timeScale = 1
   shakeX = 0
   shakeY = 0
   shakeAngle = 0
   velocity = 0 // up is positive
+  runVelocity = 0 // right is positive
   scaleX = 1
   scaleY = 1
   jumped = false
@@ -58,6 +64,11 @@ export class Boing {
   /** Call it when the head touches a ceiling. */
   bumpHead() {
     this.velocity = Math.min(this.velocity, 0)
+  }
+
+  /** Call it when the side touches a wall: 1 for a wall on the right, -1 for one on the left. */
+  bumpWall(side) {
+    if (this.runVelocity * side > 0) this.runVelocity = 0
   }
 
   /** Give it real seconds. Returns game seconds: fewer during a hit-stop, 0 in a full freeze. */
@@ -118,6 +129,31 @@ export class Boing {
     this._sincePress = Math.min(this._sincePress + dt, LONG_AGO)
     this._sinceFloor = Math.min(this._sinceFloor + dt, LONG_AGO)
     return rise
+  }
+
+  /** Call it after move(). Axis is -1 for left to 1 for right. Returns how far to move right in this step. */
+  run(dt, axis) {
+    const target = axis * this.runSpeed
+    const control = this._grounded ? 1 : this.airControl
+    let along = 0
+    // Exact for any step length too. Turning round has two parts: slow down, then speed up.
+    for (let part = 0; part < 2 && dt > 0 && control > 0 && this.runVelocity !== target; part++) {
+      const back = this.runVelocity * target <= 0 && this.runVelocity !== 0
+      const slowing = back || Math.abs(this.runVelocity) > Math.abs(target)
+      const goal = back ? 0 : target
+      const change = goal - this.runVelocity
+      const time = ((slowing ? this.runStop : this.runUp) / control) * (Math.abs(change) / this.runSpeed)
+      if (time > dt) {
+        const end = this.runVelocity + (change * dt) / time
+        along += ((this.runVelocity + end) / 2) * dt
+        this.runVelocity = end
+        return along
+      }
+      along += ((this.runVelocity + goal) / 2) * time
+      this.runVelocity = goal
+      dt -= time
+    }
+    return along + this.runVelocity * dt
   }
 
   // Exact for any step length. It splits the step where gravity changes, so the

@@ -16,22 +16,23 @@ const TILE = 32
 const STEPS = 150
 const LEAD = 300 // steps to settle on the floor before the input starts
 const COURSE = [[-10, -4, 13, 4], [3, -4, 30, 2.5]] // a floor, then a drop to a lower one, in tiles
+const WALLED = [[-10, -4, 40, 4], [2.125, 0, 1, 9]]
 
 // What the player does, by step number.
 const input = (i) => ({ right: i >= 10 && i < 70, jump: (i >= 20 && i < 46) || (i >= 96 && i < 98), hit: i === 30 })
 
-function benchTrace(settings) {
-  const world = new World(settings, COURSE, { x: 0, y: 0 })
+function benchTrace(settings, course) {
+  const world = new World(settings, course, { x: 0, y: 0 })
   return Array.from({ length: STEPS }, (_, i) => {
     const now = input(i)
     if (now.hit) world.boing.hit()
     world.step(1 / 60, { left: false, right: now.right, jump: now.jump })
-    return [world.x, world.y, world.boing.scaleY, world.boing.shakeX, world.boing.timeScale]
+    return [world.x, world.y, world.boing.scaleY, world.boing.shakeX, world.boing.timeScale, world.boing.runVelocity]
   })
 }
 
 /** @param perFrame physics steps in one drawn frame: 1 on a 60 Hz screen, 2 when the game runs at 30 */
-async function phaserTrace(Phaser, settings, perFrame) {
+async function phaserTrace(Phaser, settings, perFrame, course) {
   const dir = mkdtempSync(join(tmpdir(), 'boing-phaser-'))
   writeFileSync(join(dir, 'package.json'), '{"type":"module"}')
   for (const { name, text } of exportCode('phaser', settings, templates, TILE)) writeFileSync(join(dir, name), text)
@@ -48,7 +49,7 @@ async function phaserTrace(Phaser, settings, perFrame) {
             const body = rect(-World.WIDTH / 2, 0, World.WIDTH, World.HEIGHT)
             const view = this.add.rectangle(0, 0, 20, 30)
             this.physics.add.existing(body)
-            for (const block of COURSE) this.physics.add.collider(body, this.physics.add.existing(rect(...block), true))
+            for (const block of course) this.physics.add.collider(body, this.physics.add.existing(rect(...block), true))
             const keys = this.input.keyboard.addKeys('LEFT,RIGHT,SPACE')
             const player = boingPlayer(this, body, view, keys)
             const press = (key, down) => {
@@ -61,7 +62,7 @@ async function phaserTrace(Phaser, settings, perFrame) {
             setTimeout(() => {
               try {
                 this.physics.world.on('worldstep', () => rows.push([body.body.center.x / TILE, -body.body.bottom / TILE,
-                  player.boing.scaleY, this.cameras.main.x / TILE, player.boing.timeScale]))
+                  player.boing.scaleY, this.cameras.main.x / TILE, player.boing.timeScale, player.boing.runVelocity / TILE]))
                 const frame = (1000 / 60) * perFrame
                 for (let i = -LEAD; i <= STEPS; i += perFrame) {
                   const now = input(i)
@@ -102,15 +103,16 @@ describe('the exported player in the real Phaser', () => {
     test(`Phaser ${version} moves the character exactly like the bench`, async () => {
       const Phaser = require(file)
       assert.equal(Phaser.VERSION[0], version)
-      for (const [id, settings] of Object.entries(PRESETS)) for (const perFrame of [1, 2]) {
-        const bench = benchTrace(settings)
-        const real = await phaserTrace(Phaser, settings, perFrame)
+      const runs = [...Object.entries(PRESETS).map((p) => [...p, COURSE]), ['heavy, into a wall', PRESETS.heavy, WALLED]]
+      for (const [id, settings, course] of runs) for (const perFrame of [1, 2]) {
+        const bench = benchTrace(settings, course)
+        const real = await phaserTrace(Phaser, settings, perFrame, course)
         assert.ok(Math.max(...bench.map((r) => r[1])) > 1.4, 'the character leaves the ground')
         assert.ok(bench.some((r) => r[4] < 1), 'there is a hit-stop')
         bench.forEach((row, i) => {
           const place = real[i + LEAD + 1] // Phaser moves a body in the step after its speed is set
           const look = real[i + LEAD]
-          const got = [place[0], place[1], look[2], look[3], look[4]]
+          const got = [place[0], place[1], look[2], look[3], look[4], look[5]]
           got.forEach((v, c) => assert.ok(Math.abs(v - row[c]) < 1e-6, `${id}, ${perFrame} per frame, step ${i}, value ${c}: ${v} instead of ${row[c]}`))
         })
       }
