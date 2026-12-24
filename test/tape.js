@@ -25,7 +25,7 @@ export const CASES = {
   ...Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`random${i}`, each((p) => snap(p, p.min + dice() * (p.max - p.min)))])),
 }
 
-/** Steps of [dt, ground, ceiling, pressed, held, hit]. Lengths are in tiles. */
+/** Steps of [dt, ground, ceiling, pressed, held, hit, axis]. Lengths are in tiles. */
 export function makeTape(rate) {
   const next = random(rate)
   const steps = []
@@ -41,6 +41,8 @@ export function makeTape(rate) {
       [0.2, 1.7, 2.25, 4.25, 6.7, 8.1].some(starts) ? 1 : 0, // full, tap, mash, late, under the ceiling, frozen
       during(0.2, 1.4) || during(1.7, 1.74) || during(2.25, 3.2) || during(4.25, 4.6) || during(6.7, 7.4) || during(8.1, 9) ? 1 : 0,
       [0.4, 0.43, 3.4, 5, 8.07].some(starts) ? 1 : 0,
+      // Run, stop, turn round on the floor and in the air, and a stick pushed halfway.
+      during(0.1, 1.1) || during(2, 2.5) || during(4.3, 5.2) ? 1 : during(1.5, 2) || during(2.5, 3.1) || during(6.7, 7.2) ? -1 : during(3.3, 3.8) || during(5.2, 5.6) ? 0.5 : 0,
     ])
     t += dt
   }
@@ -51,12 +53,14 @@ export const TAPES = { '50 steps a second': makeTape(50), '60 steps a second': m
 
 /** Plays a tape. The C# and GDScript probes do exactly this. */
 export function play(boing, tape, tile = 1) {
+  let x = 0
   let y = 0
   let onFloor = true
-  return tape.map(([dt, ground, ceiling, pressed, held, hit]) => {
+  return tape.map(([dt, ground, ceiling, pressed, held, hit, axis]) => {
     if (hit) boing.hit()
     const gameDt = boing.tick(dt)
     y += boing.move(gameDt, onFloor, pressed === 1, held === 1)
+    x += boing.run(gameDt, axis)
     onFloor = y <= ground * tile
     if (onFloor) y = ground * tile
     if (y >= ceiling * tile) {
@@ -64,11 +68,11 @@ export function play(boing, tape, tile = 1) {
       boing.bumpHead()
     }
     return [y / tile, boing.velocity / tile, boing.scaleX, boing.scaleY, boing.shakeX / tile, boing.shakeY / tile,
-      boing.shakeAngle, boing.timeScale, Number(boing.jumped), Number(boing.landed)]
+      boing.shakeAngle, boing.timeScale, Number(boing.jumped), Number(boing.landed), boing.runVelocity / tile, x / tile]
   })
 }
 
-export const COLUMNS = ['y', 'velocity', 'scaleX', 'scaleY', 'shakeX', 'shakeY', 'shakeAngle', 'timeScale', 'jumped', 'landed']
+export const COLUMNS = ['y', 'velocity', 'scaleX', 'scaleY', 'shakeX', 'shakeY', 'shakeAngle', 'timeScale', 'jumped', 'landed', 'runVelocity', 'x']
 
 /** Loads an exported boing.js as a module. */
 export async function load(text) {

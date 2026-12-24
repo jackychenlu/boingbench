@@ -19,6 +19,7 @@ export class World {
     this.facing = 1
     this.onFloor = true
     this.onCeiling = false
+    this.wall = 0 // 1 on the right, -1 on the left
     this.held = false
   }
 
@@ -26,12 +27,13 @@ export class World {
   step(seconds, keys) {
     const { boing } = this
     if (this.onCeiling) boing.bumpHead()
+    if (this.wall) boing.bumpWall(this.wall)
     const dt = boing.tick(seconds)
     const rise = boing.move(dt, this.onFloor, keys.jump && !this.held, keys.jump)
     this.held = keys.jump
     const axis = Number(keys.right) - Number(keys.left)
     if (axis) this.facing = axis
-    this.#moveX(axis * boing.runSpeed * dt)
+    this.#moveX(boing.run(dt, axis))
     this.#moveY(rise)
     return dt
   }
@@ -44,7 +46,8 @@ export class World {
   #moveX(by) {
     const to = this.x + by
     const wall = by && this.#hits(to, this.y)
-    if (!wall?.length) this.x = to
+    this.wall = wall?.length ? Math.sign(by) : 0
+    if (!this.wall) this.x = to
     else if (by > 0) this.x = Math.min(...wall.map(([l]) => l)) - World.WIDTH / 2
     else this.x = Math.max(...wall.map(([l, , w]) => l + w)) + World.WIDTH / 2
   }

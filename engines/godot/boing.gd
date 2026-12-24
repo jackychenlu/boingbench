@@ -1,6 +1,7 @@
 # @header
 # The maths of the jump, the squash, the shake and the hit-stop. It knows nothing about nodes.
-# Once per physics step: dt = tick(delta), then rise = move(dt, ...). When something is hit: hit().
+# Once per physics step: dt = tick(delta), rise = move(dt, ...), then along = run(dt, axis).
+# When something is hit: hit().
 
 const LONG_AGO = 99.0
 
@@ -12,7 +13,11 @@ var cut_boost: float = 3.0 # gravity on the way up once the button is released
 var coyote: float = 0.08 # seconds you can still jump after leaving a ledge
 var buffer: float = 0.1 # seconds a press is remembered before landing
 var max_fall: float = 22.0 # @unit per second
+# Run
 var run_speed: float = 8.0 # @unit per second
+var run_up: float = 0.08 # seconds from standing to full speed
+var run_stop: float = 0.06 # seconds from full speed to standing
+var air_control: float = 0.8 # how much of that counts in the air, 0 is none
 # Squash and stretch
 var jump_stretch: float = 0.24 # 0.24 means 24% taller at take-off
 var land_squash: float = 0.3 # 0.3 means 30% shorter on landing
@@ -28,12 +33,13 @@ var stop_time: float = 0.07 # seconds
 var stop_speed: float = 0.0 # game speed meanwhile, 0 is a full freeze
 var stop_ease: float = 0.04 # seconds to get back to full speed
 
-# Read these after tick() and move()
+# Read these after tick(), move() and run()
 var time_scale: float = 1.0
 var shake_x: float = 0.0
 var shake_y: float = 0.0
 var shake_angle: float = 0.0
 var velocity: float = 0.0 # up is positive
+var run_velocity: float = 0.0 # right is positive
 var scale_x: float = 1.0
 var scale_y: float = 1.0
 var jumped: bool = false
@@ -58,6 +64,12 @@ func hit() -> void:
 # Call it when the head touches a ceiling.
 func bump_head() -> void:
 	velocity = min(velocity, 0.0)
+
+
+# Call it when the side touches a wall: 1 for a wall on the right, -1 for one on the left.
+func bump_wall(side: float) -> void:
+	if run_velocity * side > 0.0:
+		run_velocity = 0.0
 
 
 # Give it real seconds. Returns game seconds: fewer during a hit-stop, 0 in a full freeze.
@@ -139,6 +151,31 @@ func _fly(dt: float, held: bool) -> float:
 		velocity -= down * t
 		rise += velocity * (dt - t)
 	return rise
+
+
+# Call it after move(). Axis is -1 for left to 1 for right. Returns how far to move right in this step.
+func run(dt: float, axis: float) -> float:
+	var target: float = axis * run_speed
+	var control: float = 1.0 if _grounded else air_control
+	var along: float = 0.0
+	# Exact for any step length too. Turning round has two parts: slow down, then speed up.
+	for part in 2:
+		if dt <= 0.0 or control <= 0.0 or run_velocity == target:
+			break
+		var back: bool = run_velocity * target <= 0.0 and run_velocity != 0.0
+		var slowing: bool = back or abs(run_velocity) > abs(target)
+		var goal: float = 0.0 if back else target
+		var change: float = goal - run_velocity
+		var time: float = (run_stop if slowing else run_up) / control * abs(change) / run_speed
+		if time > dt:
+			var end: float = run_velocity + change * dt / time
+			along += (run_velocity + end) / 2.0 * dt
+			run_velocity = end
+			return along
+		along += (run_velocity + goal) / 2.0 * time
+		run_velocity = goal
+		dt -= time
+	return along + run_velocity * dt
 
 
 # The speed of a landing after a full jump on flat ground.

@@ -12,9 +12,10 @@ export const COURSE = [
 export const START = { x: 1.5, y: 0 }
 export const STEP = 1 / 60
 
-/** The path of one jump from a standing start, as the character would fly it. */
+/** The path of one jump, as the character would fly it. */
 export function arc(settings, from, facing, holdFor) {
   const world = new World(settings, COURSE, from)
+  world.boing.runVelocity = from.speed ?? 0
   const points = [[from.x, from.y]]
   let top = from.y
   for (let t = 0; t < 4; t += STEP) {

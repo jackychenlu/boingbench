@@ -10,12 +10,15 @@ You move sliders while the character jumps and smashes crates. A dotted line sho
 
 | Group | What you set |
 | :-- | :-- |
-| Jump | height, time to the top, heavier fall, early release, coyote time, jump buffer, fall speed, run speed |
+| Jump | height, time to the top, heavier fall, early release, coyote time, jump buffer, fall speed |
+| Run | speed, time to full speed, time to stop, control in the air |
 | Squash | stretch at take-off, squash on landing, how fast it wobbles and settles |
 | Shake | distance, tilt, speed, length |
 | Hit-stop | freeze, speed while frozen, how fast it comes back |
 
 There are five presets to start from: snappy, floaty, heavy, rubbery and precise. All settings fit in a short code at the end of the address, so a link is enough to share them.
+
+To compare two feels, press **B**: it starts as a copy. Change it, then press C while you play to switch between A and B.
 
 ## Run it
 
@@ -46,9 +49,9 @@ That is the point of this project, so here is what has been checked and what has
 
 | | Checked by the tests | Not checked |
 | :-- | :-- | :-- |
-| Phaser | Both files run inside the real Phaser 3.90 and 4.3, without a window, at 60 and 30 frames a second. Position, squash, shake and game speed match the bench at every step. | How it looks on a screen. |
+| Phaser | Both files run inside the real Phaser 3.90 and 4.3, without a window, at 60 and 30 frames a second. Position, run-up, squash, shake and game speed match the bench at every step. | How it looks on a screen. |
 | Godot | Both files run inside the real Godot 4.8 with its own physics, without a window, at 50, 60 and 144 steps a second. The jump stays within 0.003 tiles of the bench. Squash, shake and game speed match too. | How it looks on a screen. Older versions of Godot 4. |
-| Unity | `Boing.cs` is compiled as C# 9, runs on .NET 10 and matches the bench. `BoingPlayer.cs` compiles and moves correctly against small stand-ins for Unity's classes. | Anything inside Unity itself. |
+| Unity | `Boing.cs` is compiled as C# 9, runs on .NET 10 and matches the bench. `BoingPlayer.cs` compiles and moves correctly against small stand-ins for Unity's classes. | Anything inside Unity itself, including how it notices a wall. |
 
 **No person has tried it by hand yet.** All of this compares numbers. Nobody has checked how the page looks, how the touch buttons work, or whether the five presets feel good to play.
 
@@ -64,7 +67,9 @@ If it feels different in your engine, please open an issue with your settings co
 ## Good to know
 
 - Godot can notice a landing one step early or late, and a walk off a ledge one step late, because it keeps bodies a hair away from the floor.
-- Running starts and stops at once. There is no slider for acceleration yet.
+- Links from before the Run group still open. Their character starts and stops at once, as it did then.
+- If you exported before, take both files again: `player` now asks `boing` how far to run.
+- The dotted line starts from the speed you have now, so it grows while you run up.
 - Only the character and the camera know about the hit-stop. Multiply the speed of anything else that should freeze by `timeScale`.
 - Collisions belong to your engine, so slopes, edges and moving platforms can behave differently.
 - Screen shake makes some people ill. Give players a way to turn it off, for example by setting the shake size and tilt to 0. The bench starts without it for people who ask their system for less motion.

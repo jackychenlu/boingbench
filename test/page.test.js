@@ -93,6 +93,29 @@ describe('the page', () => {
     assert.equal(page.code, encode(PRESETS.heavy))
   })
 
+  test('compares two sets, by button and with C, and remembers the other one', () => {
+    const page = open({ languages: 'en' })
+    assert.equal(page.$('copy-over').hidden, true)
+    page.$('side-b').click()
+    assert.equal(page.code, encode(PRESETS.snappy), 'B starts as a copy')
+    page.slide('runUp', 0.5)
+    const b = page.code
+    assert.equal(page.$('copy-over').textContent, 'Overwrite A')
+    page.key('keydown', 'KeyC')
+    assert.equal(page.code, encode(PRESETS.snappy))
+    assert.equal(page.$('side-a').getAttribute('aria-pressed'), 'true')
+    assert.match(page.$('side-note').textContent, /changing A/)
+    page.run(1)
+    page.key('keydown', 'KeyC')
+    assert.equal(page.code, b)
+    page.$('copy-over').click()
+    page.$('side-a').click()
+    assert.equal(page.code, b)
+    const later = open({ stored: { settings: encode(PRESETS.heavy), other: b } })
+    later.$('side-b').click()
+    assert.equal(later.code, b)
+  })
+
   test('opens a shared link, and ignores a broken one', () => {
     const settings = { ...PRESETS.floaty, jumpHeight: 6.1 }
     assert.equal(open({ hash: '#' + encode(settings) }).code, encode(settings))

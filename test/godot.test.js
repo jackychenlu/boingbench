@@ -20,8 +20,13 @@ const skip = spawnSync(godot, ['--version'], { stdio: 'ignore' }).error ? `${god
 const TILE = 32
 const LEAD = 5 // seconds to settle on the floor before the input starts
 // A floor, then a drop to a lower one, in tiles. Every preset crosses the edge in the air.
-const course = ({ runSpeed }) => {
-  const edge = 0.35 * runSpeed + 0.07
+const course = (settings) => {
+  const world = new World(settings, [[-10, -4, 90, 4]], { x: 0, y: 0 })
+  for (const [right, jump, hit] of keysAt(144).slice(0, Math.round(0.57 * 144))) {
+    if (hit) world.boing.hit()
+    world.step(1 / 144, { left: false, right: right === 1, jump: jump === 1 })
+  }
+  const edge = world.x - World.WIDTH / 2 + 0.013
   return [[-10, -4, 10 + edge, 4], [edge, -4, 30, 2.5]]
 }
 
@@ -56,6 +61,7 @@ test('player.gd in Godot 4 moves the character like the bench', { skip, concurre
     })
     assert.equal(rows.length, bench.length)
     assert.ok(Math.max(...bench.map((r) => r[1])) > 1.4 && bench.some((r) => r[4] < 1), 'it jumps and freezes')
+    assert.ok(bench.at(-1)[1] < -1, 'it ends on the lower floor')
     const tiles = (row) => row.map((v, c) => ([0, 1, 3].includes(c) ? v / TILE : v))
     const off = (row, i, c) => Math.abs(tiles(rows[Math.min(Math.max(i, 0), rows.length - 1)])[c] - row[c])
     bench.forEach((row, i) => row.forEach((v, c) => {

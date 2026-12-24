@@ -42,7 +42,7 @@ function writeTapes(dir, tile) {
 function checkOutput(text, tile, tolerance) {
   const runs = Object.fromEntries(text.split('# ').slice(1).map((part) => {
     const [title, ...lines] = part.trim().split('\n')
-    return [title, lines.map((l) => l.split(' ').map((v, c) => ([0, 1, 4, 5].includes(c) ? v / tile : Number(v))))]
+    return [title, lines.map((l) => l.split(' ').map((v, c) => ([0, 1, 4, 5, 10, 11].includes(c) ? v / tile : Number(v))))]
   }))
   assert.equal(Object.keys(runs).length, Object.keys(CASES).length * Object.keys(TAPES).length)
   for (const [id, settings] of Object.entries(CASES)) {
@@ -61,6 +61,7 @@ describe('exported code gives the same numbers as the bench', { concurrency: tru
       assert.ok(sum(9) >= 4, 'landings')
       assert.ok(rows.some((r) => r[7] < 0.5), 'a hit-stop')
       assert.ok(rows.some((r) => r[0] === 1.4), 'touches the ceiling')
+      assert.ok(rows.some((r) => r[10] === settings.runSpeed) && rows.some((r) => r[10] < -1), 'runs both ways')
     }
   })
 
@@ -80,8 +81,8 @@ describe('exported code gives the same numbers as the bench', { concurrency: tru
     for (const [id, settings] of Object.entries(CASES)) {
       const [{ text }] = exportCode('unity', settings, templates)
       const adapter = `public class Adapter : IProbe { readonly Boing b = new Boing(); public void Hit() => b.Hit(); public float Tick(float dt) => b.Tick(dt);
-        public float Move(float dt, bool f, bool p, bool h) => b.Move(dt, f, p, h); public void BumpHead() => b.BumpHead();
-        public float[] Read() => new[] { b.Velocity, b.ScaleX, b.ScaleY, b.ShakeX, b.ShakeY, b.ShakeAngle, b.TimeScale, b.Jumped ? 1f : 0f, b.Landed ? 1f : 0f }; }`
+        public float Move(float dt, bool f, bool p, bool h) => b.Move(dt, f, p, h); public void BumpHead() => b.BumpHead(); public float Run(float dt, float axis) => b.Run(dt, axis);
+        public float[] Read() => new[] { b.Velocity, b.ScaleX, b.ScaleY, b.ShakeX, b.ShakeY, b.ShakeAngle, b.TimeScale, b.Jumped ? 1f : 0f, b.Landed ? 1f : 0f, b.RunVelocity }; }`
       writeFileSync(join(dir, `Case_${id}.cs`), `namespace Case_${id} {\n${text}\n${adapter}\n}\n`)
       table += `{ "${id}", () => new Case_${id}.Adapter() },\n`
     }

@@ -26,12 +26,15 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if is_on_ceiling():
 		boing.bump_head()
+	if is_on_wall():
+		boing.bump_wall(-sign(get_wall_normal().x))
 	var dt: float = boing.tick(delta)
 	var pressed := Input.is_action_just_pressed("ui_accept")
 	var held := Input.is_action_pressed("ui_accept")
 	var rise: float = boing.move(dt, is_on_floor(), pressed, held)
 	var axis := Input.get_axis("ui_left", "ui_right")
-	velocity = Vector2(axis * boing.run_speed * dt, -rise) / delta
+	var along: float = boing.run(dt, axis)
+	velocity = Vector2(along, -rise) / delta
 	move_and_slide()
 
 	view.scale = Vector2(boing.scale_x, boing.scale_y)

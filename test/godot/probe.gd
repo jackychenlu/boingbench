@@ -14,6 +14,7 @@ func _init() -> void:
 		for case_name in cases:
 			var boing = load("res://" + case_name).new()
 			out.store_line("# %s @ %s" % [case_name.trim_prefix("case_").trim_suffix(".gd"), tape_name.trim_suffix(".tape")])
+			var x := 0.0
 			var y := 0.0
 			var on_floor := true
 			for v in tape:
@@ -21,13 +22,14 @@ func _init() -> void:
 					boing.hit()
 				var dt: float = boing.tick(v[0])
 				y += boing.move(dt, on_floor, v[3] == 1.0, v[4] == 1.0)
+				x += boing.run(dt, v[6])
 				on_floor = y <= v[1]
 				if on_floor:
 					y = v[1]
 				if y >= v[2]:
 					y = v[2]
 					boing.bump_head()
-				out.store_line("%.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %d %d" % [y, boing.velocity, boing.scale_x, boing.scale_y,
-					boing.shake_x, boing.shake_y, boing.shake_angle, boing.time_scale, int(boing.jumped), int(boing.landed)])
+				out.store_line("%.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %d %d %.6f %.6f" % [y, boing.velocity, boing.scale_x, boing.scale_y,
+					boing.shake_x, boing.shake_y, boing.shake_angle, boing.time_scale, int(boing.jumped), int(boing.landed), boing.run_velocity, x])
 	out.close()
 	quit()

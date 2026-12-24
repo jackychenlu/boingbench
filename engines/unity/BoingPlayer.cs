@@ -8,6 +8,7 @@
 // For the shake, make the camera a child of an empty object, move that object to follow
 // the player, and drag the camera into "Shaken Camera". When a blow lands, call boing.Hit().
 // Give the player's collider a physics material with no friction, or it sticks to walls.
+using System;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -25,6 +26,7 @@ public class BoingPlayer : MonoBehaviour
     ContactFilter2D ceiling;
     Vector3 cameraHome;
     float axis;
+    float asked;
     bool pressed;
     bool held;
 
@@ -59,10 +61,18 @@ public class BoingPlayer : MonoBehaviour
     {
         float step = Time.fixedDeltaTime;
         if (rb.IsTouching(ceiling)) boing.BumpHead();
+#if UNITY_6000_0_OR_NEWER
+        float got = rb.linearVelocity.x;
+#else
+        float got = rb.velocity.x;
+#endif
+        // Told to move sideways, and the physics did not let it: that is a wall.
+        if (MathF.Abs(asked) > 0.05f && MathF.Abs(got) < 0.01f) boing.BumpWall(MathF.Sign(asked));
         float dt = boing.Tick(step);
         float rise = boing.Move(dt, rb.IsTouching(floor), pressed, held);
         pressed = false;
-        Vector2 velocity = new Vector2(axis * boing.runSpeed * dt, rise) / step;
+        Vector2 velocity = new Vector2(boing.Run(dt, axis), rise) / step;
+        asked = velocity.x;
 #if UNITY_6000_0_OR_NEWER
         rb.linearVelocity = velocity;
 #else
