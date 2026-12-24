@@ -74,7 +74,7 @@ test('player.gd in Godot 4 moves the character like the bench', { skip, concurre
       // it is cut. The character does not move meanwhile. Without the check it would reach 5 tiles a second.
       // Godot stops a body 0.08 pixels above the floor, so it can notice a landing one step early or late.
       const difference = c === 2 || c === 5 ? Math.min(off(row, i, c), off(row, i - 1, c), off(row, i + 1, c)) : off(row, i, c)
-      assert.ok(difference < (c === 2 ? 0.005 : c === 5 ? 1 : 0.003), `step ${i}, value ${c}: ${tiles(rows[i])[c]} instead of ${v}`)
+      assert.ok(difference < (c === 2 ? 0.005 : c === 5 ? (id.includes('wall') ? 1 : 0.2) : 0.003), `step ${i}, value ${c}: ${tiles(rows[i])[c]} instead of ${v}`)
     }))
   }))))
 })

@@ -362,8 +362,10 @@ function listen() {
       if (name === 'jump') tapped = true
       return
     }
+    // Also while a slider has the focus: that is when you want to compare. Boxes that take text keep their C.
+    const typing = e.target.matches?.('input[type=text], input[type=number]')
+    if (e.code === 'KeyC' && !e.repeat && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) switchTo(side === 'a' ? 'b' : 'a')
     if (busy(e) && !pad(e)) return
-    if (e.code === 'KeyC' && !e.repeat) switchTo(side === 'a' ? 'b' : 'a')
     if (e.code === 'KeyX' || e.code === 'KeyJ') { if (!e.repeat) { takeOver(); startSmash() } }
     if (!(e.code in names)) return
     e.preventDefault()
