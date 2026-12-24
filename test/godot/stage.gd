@@ -38,8 +38,8 @@ func add_box(body: PhysicsBody2D, size: Vector2, at: Vector2) -> void:
 func _physics_process(_delta: float) -> void:
 	if step == 0:
 		return
-	out.store_line("%.6f %.6f %.6f %.6f %.6f" % [player.position.x, -(player.position.y + plan.height / 2),
-		player.get_node("View").scale.y, camera.offset.x, player.boing.time_scale])
+	out.store_line("%.6f %.6f %.6f %.6f %.6f %.6f" % [player.position.x, -(player.position.y + plan.height / 2),
+		player.get_node("View").scale.y, camera.offset.x, player.boing.time_scale, player.boing.run_velocity])
 	if step == plan.keys.size():
 		out.close()
 		get_tree().quit()
