@@ -51,9 +51,15 @@ const context = canvas.getContext('2d')
 let colors = {}
 
 function readColors() {
-  const style = getComputedStyle(document.documentElement)
+  // A custom property comes back as it was written, "light-dark(#ffc61a,#2b1038)", and a canvas ignores that.
+  // `color` comes back worked out for the theme in use, so each one goes through the canvas's own `color`.
+  const style = getComputedStyle(canvas)
   colors = Object.fromEntries(['sky', 'sun', 'far', 'near', 'block', 'blockTop', 'arc', 'tapArc', 'ink', 'shade', 'shine', 'crate',
-    'crateEdge', 'spark', 'eye', 'rubber', 'sleeve', 'stripe', 'mallet'].map((k) => [k, style.getPropertyValue('--' + k).trim()]))
+    'crateEdge', 'spark', 'eye', 'rubber', 'sleeve', 'stripe', 'mallet'].map((k) => {
+    canvas.style.color = `var(--${k})`
+    return [k, style.color]
+  }))
+  canvas.style.color = ''
 }
 
 function startSmash() {

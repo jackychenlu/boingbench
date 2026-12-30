@@ -14,6 +14,7 @@ function open({ hash = '', languages = 'zh-TW', reduced = false, stored = {} } =
   const errors = []
   const copied = []
   const frames = []
+  const canvas = createCanvas(390, 260)
   dom = new JSDOM(html, {
     url: `https://example.test/${hash}`, runScripts: 'dangerously',
     beforeParse(w) {
@@ -24,7 +25,6 @@ function open({ hash = '', languages = 'zh-TW', reduced = false, stored = {} } =
       w.requestAnimationFrame = (f) => frames.push(f)
       w.PointerEvent ??= class extends w.MouseEvent {}
       for (const [k, v] of Object.entries(stored)) w.localStorage.setItem('boingbench-' + k, v)
-      const canvas = createCanvas(390, 260)
       Object.defineProperty(w.HTMLCanvasElement.prototype, 'clientWidth', { value: 390 })
       Object.defineProperty(w.HTMLCanvasElement.prototype, 'clientHeight', { value: 260 })
       w.HTMLCanvasElement.prototype.getContext = () => canvas.getContext('2d')
@@ -35,6 +35,7 @@ function open({ hash = '', languages = 'zh-TW', reduced = false, stored = {} } =
   const $ = (id) => document.getElementById(id)
   return {
     $, errors, copied, window: dom.window,
+    pixel: (x, y) => [...canvas.getContext('2d').getImageData(x, y, 1, 1).data],
     run(seconds) {
       for (let i = 0; i < seconds * 60; i++) frames.shift()((clock += 1000 / 60))
       assert.deepEqual(errors, [])
@@ -60,6 +61,17 @@ describe('the page', () => {
     assert.equal(page.$('pad-jump').textContent, 'Jump')
     assert.equal(page.window.document.documentElement.lang, 'en')
     assert.equal(open({ languages: 'fr' }).$('pad-jump').textContent, 'Jump')
+  })
+
+  // The page writes its colours with light-dark(), and a canvas paints black when it is handed that as it is.
+  test('the canvas gets its colours, and follows a change of theme', async () => {
+    const page = open()
+    page.run(1)
+    assert.deepEqual(page.pixel(2, 2), [255, 198, 26, 255], 'the light sky')
+    page.window.document.documentElement.dataset.theme = 'dark'
+    await new Promise((r) => setTimeout(r)) // the page hears about it a moment later
+    page.run(1)
+    assert.deepEqual(page.pixel(2, 2), [43, 16, 56, 255], 'the dark sky')
   })
 
   test('every text exists in both languages', () => {

@@ -21,9 +21,6 @@ Tune a jump until it <b>feels right</b>, then take the code to Phaser, Godot or 
 
 You move sliders while the character jumps and smashes crates. A dotted line shows the next jump before you make it. When it feels right, you copy two files.
 
-> [!WARNING]
-> In Chromium 158 the scenery behind the character is drawn **black**: sky, ground and dotted line don't show. See [Known problem](#known-problem-).
-
 ## Features 🎯
 
 - [x] **Tune while you play:** the change is in the very next jump
@@ -102,7 +99,7 @@ That is the point of this project, so here is what has been checked and what has
 | Godot | Both files run inside the real Godot 4.8 with its own physics, without a window, at 50, 60 and 144 steps a second. The jump stays within 0.003 tiles of the bench. Squash, shake and game speed match too. | How it looks on a screen. Older versions of Godot 4. |
 | Unity | `Boing.cs` is compiled as C# 9, runs on .NET 10 and matches the bench. `BoingPlayer.cs` compiles and moves correctly against small stand-ins for Unity's classes. | Anything inside Unity itself, including how it notices a wall. |
 
-**No person has tried it by hand yet.** All of this compares numbers. Nobody has checked how the touch buttons work, or whether the five presets feel good to play. The page has been opened in headless Chromium 158 for the picture above, which is how the [black scenery](#known-problem-) was found.
+**No person has tried it by hand yet.** All of this compares numbers. Nobody has checked how the touch buttons work, or whether the five presets feel good to play. The page itself has been opened in Chromium 158 and WebKitGTK 2.52 on Linux, without a window, to check its colours in light and dark. Firefox, and Safari on a Mac or iPhone, have not been looked at.
 
 The comparison plays the same button presses through every language: 20 groups of settings, including both ends of every slider, at 50, 60, 144 and uneven steps per second. It allows a difference of 0.002 tiles, or 0.2% for large numbers.
 
@@ -122,10 +119,6 @@ If it feels different in your engine, please open an issue with your settings co
 - Only the character and the camera know about the hit-stop. Multiply the speed of anything else that should freeze by `timeScale`.
 - Collisions belong to your engine, so slopes, edges and moving platforms can behave differently.
 - Screen shake makes some people ill. Give players a way to turn it off, for example by setting the shake size and tilt to 0. The bench starts without it for people who ask their system for less motion.
-
-## Known problem 🐞
-
-**Black scenery.** The page asks CSS for its colours and hands them to the canvas. The colours are written with `light-dark()`, and the canvas in Chromium 158 on Linux did not accept that, so sky, ground and dotted line stay black. The character, the sliders and the exported files are not affected. Other browsers have not been looked at.
 
 ## Questions 🤔
 
